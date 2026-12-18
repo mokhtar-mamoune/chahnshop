@@ -8,3 +8,6 @@ next-env.d.ts
 public/uploads/
 .pgdata/
 pg.log
+.dev.vars
+.open-next
+.wrangler
