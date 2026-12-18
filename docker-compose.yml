@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: chahnshop-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chahnshop
+      POSTGRES_PASSWORD: chahnshop
+      POSTGRES_DB: chahnshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

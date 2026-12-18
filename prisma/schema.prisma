@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // en attente de paiement
+  PAYMENT_REVIEW // preuve envoyée, en cours de validation
+  CONFIRMED // acompte validé
+  SOURCING // approvisionnement en Chine
+  SHIPPED // expédié vers la Mauritanie
+  DELIVERED // livré
+  CANCELLED
+}
+
+enum PaymentMethod {
+  BANKILY
+  MASRVI
+  SEDAD
+  VIREMENT
+  WHATSAPP // paiement confirmé manuellement via WhatsApp
+}
+
+enum PaymentStatus {
+  PENDING
+  ACOMPTE_SENT // acompte payé (en attente validation)
+  ACOMPTE_VALIDATED
+  PAID // soldé
+  REJECTED
+}
+
+enum SourcingStatus {
+  NEW
+  QUOTED
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique
+  email        String?  @unique
+  passwordHash String?
+  name         String?
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  sessions  Session[]
+  orders    Order[]
+  sourcingRequests SourcingRequest[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  channel   String   @default("whatsapp") // whatsapp | sms
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  nameFr      String
+  nameAr      String
+  description String?
+  products    Product[]
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  nameFr      String
+  nameAr      String
+  description String?       // FR
+  descriptionAr String?     // AR
+  categoryId  String?
+  category    Category?    @relation(fields: [categoryId], references: [id])
+  imageUrl    String?
+  // Prix de base en CNY (yuan) — converti en MRU via ExchangeRate
+  basePriceCny Float       @default(0)
+  moq         Int           @default(1) // quantité minimale de commande
+  unit        String        @default("pièce")
+  status      ProductStatus @default(ACTIVE)
+  featured    Boolean       @default(false)
+  tiers       PriceTier[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([categoryId, status])
+}
+
+// Paliers de prix dégressifs : ex. 1-9 => 10 CNY, 10-49 => 9 CNY, 50+ => 8 CNY
+model PriceTier {
+  id         String  @id @default(cuid())
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  minQty     Int     // quantité minimale du palier
+  maxQty     Int?    // null = illimité
+  priceCny   Float   // prix unitaire en CNY pour ce palier
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  token     String     @unique
+  userId    String?
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  qty       Int      @default(1)
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  orderNumber  String      @unique
+  userId       String?
+  user         User?       @relation(fields: [userId], references: [id])
+  customerName String
+  phone        String
+  email        String?
+  address      String
+  city         String?      // wilaya / ville
+  country      String      @default("Mauritanie")
+  notes        String?
+  currency     String      @default("MRU")
+  // Totaux figés à la commande (en MRU)
+  subtotalMru  Float       @default(0)
+  shippingMru  Float       @default(0)
+  totalMru     Float       @default(0)
+  depositPct   Int         @default(30) // % d'acompte
+  depositMru   Float       @default(0)
+  balanceMru   Float       @default(0)
+  status       OrderStatus @default(PENDING_PAYMENT)
+  paymentMethod PaymentMethod?
+  paymentStatus PaymentStatus @default(PENDING)
+  items        OrderItem[]
+  payments     Payment[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([phone])
+  @@index([status])
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  nameFr     String // snapshot
+  nameAr     String
+  qty        Int
+  unitPriceCny Float // prix unitaire CNY au moment de la commande
+  unitPriceMru Float // prix unitaire MRU converti
+  lineTotalMru Float
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method      PaymentMethod
+  amountMru   Float
+  // preuve de paiement manuel (capture d'écran)
+  proofUrl    String?
+  senderPhone String?       // numéro depuis lequel le paiement a été envoyé
+  reference   String?
+  status      PaymentStatus @default(PENDING)
+  note        String?       // note admin
+  createdAt   DateTime      @default(now())
+  validatedAt DateTime?
+}
+
+model SourcingRequest {
+  id           String         @id @default(cuid())
+  userId       String?
+  user         User?          @relation(fields: [userId], references: [id])
+  name         String
+  phone        String
+  productName  String         // ce qu'il veut sourcer
+  description  String?
+  quantity     String?
+  budgetMru    Float?
+  deadline     String?
+  status       SourcingStatus @default(NEW)
+  quoteMru     Float?         // devis admin
+  quoteNote    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+// Taux de change : 1 CNY = x MRU, 1 USD = y MRU
+model ExchangeRate {
+  id       String   @id @default(cuid())
+  currency String   @unique // "CNY" | "USD"
+  rate     Float    // MRU par unité
+  updatedAt DateTime @updatedAt
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
