@@ -9,18 +9,20 @@ import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const p = await prisma.product.findUnique({ where: { slug: params.slug } });
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const p = await prisma.product.findUnique({ where: { slug } });
   return { title: p ? `${p.nameFr} — ChahnShop` : "ChahnShop" };
 }
 
-export default async function ProductPage({ params }: { params: { slug: string } }) {
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const lang = await getLang();
   const t = dict[lang];
   const rates = await getRates();
+  const { slug } = await params;
 
   const product = await prisma.product.findUnique({
-    where: { slug: params.slug },
+    where: { slug },
     include: { tiers: true, category: true },
   });
   if (!product || product.status !== "ACTIVE") notFound();

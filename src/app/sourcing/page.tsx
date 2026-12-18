@@ -7,10 +7,11 @@ export const dynamic = "force-dynamic";
 export default async function SourcingPage({
   searchParams,
 }: {
-  searchParams: { ok?: string };
+  searchParams: Promise<{ ok?: string }>;
 }) {
   const lang = await getLang();
   const t = dict[lang];
+  const { ok } = await searchParams;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
@@ -19,7 +20,7 @@ export default async function SourcingPage({
         <p className="mt-2 text-slate-500">{t.sourcingDesc}</p>
       </div>
 
-      {searchParams.ok && (
+      {ok && (
         <div className="mt-6 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-center font-semibold text-emerald-800">
           ✓ {t.requestSent}
         </div>

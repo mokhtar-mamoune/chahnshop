@@ -11,12 +11,12 @@ export const dynamic = "force-dynamic";
 export default async function CataloguePage({
   searchParams,
 }: {
-  searchParams: { q?: string; categorie?: string; tri?: string; page?: string };
+  searchParams: Promise<{ q?: string; categorie?: string; tri?: string; page?: string }>;
 }) {
   const lang = await getLang();
   const t = dict[lang];
   const rates = await getRates();
-  const { q, categorie, tri = "recent", page = "1" } = searchParams;
+  const { q, categorie, tri = "recent", page = "1" } = await searchParams;
   const perPage = 24;
   const pageNum = Math.max(1, parseInt(page) || 1);
 

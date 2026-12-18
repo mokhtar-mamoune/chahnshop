@@ -26,16 +26,18 @@ const METHOD_LABEL: Record<string, string> = {
   VIREMENT: "Virement",
 };
 
-export async function generateMetadata({ params }: { params: { orderNumber: string } }): Promise<Metadata> {
-  return { title: `Commande ${params.orderNumber} — ChahnShop` };
+export async function generateMetadata({ params }: { params: Promise<{ orderNumber: string }> }): Promise<Metadata> {
+  const { orderNumber } = await params;
+  return { title: `Commande ${orderNumber} — ChahnShop` };
 }
 
-export default async function OrderPage({ params }: { params: { orderNumber: string } }) {
+export default async function OrderPage({ params }: { params: Promise<{ orderNumber: string }> }) {
   const lang = await getLang();
   const t = dict[lang];
+  const { orderNumber } = await params;
 
   const order = await prisma.order.findUnique({
-    where: { orderNumber: params.orderNumber },
+    where: { orderNumber },
     include: { items: true, payments: { orderBy: { createdAt: "desc" } } },
   });
   if (!order) notFound();

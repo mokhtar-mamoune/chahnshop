@@ -9,15 +9,16 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { next?: string };
+  searchParams: Promise<{ next?: string }>;
 }) {
   const lang = await getLang();
   const t = dict[lang];
+  const { next } = await searchParams;
 
   // Déjà connecté : admin → espace de gestion, client → destination demandée
   const user = await getSessionUser();
   if (user) {
-    redirect(searchParams.next || (user.role === "ADMIN" ? "/admin" : "/"));
+    redirect(next || (user.role === "ADMIN" ? "/admin" : "/"));
   }
 
   return (
@@ -27,7 +28,7 @@ export default async function LoginPage({
         <LoginForm
           lang={lang}
           labels={{ verify: lang === "ar" ? "دخول" : "Se connecter" }}
-          next={searchParams.next}
+          next={next}
         />
       </div>
     </div>

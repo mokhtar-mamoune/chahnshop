@@ -8,12 +8,13 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function InvoicePage({ params }: { params: { orderNumber: string } }) {
+export default async function InvoicePage({ params }: { params: Promise<{ orderNumber: string }> }) {
   const lang = await getLang();
   const t = dict[lang];
+  const { orderNumber } = await params;
 
   const order = await prisma.order.findUnique({
-    where: { orderNumber: params.orderNumber },
+    where: { orderNumber },
     include: { items: true, payments: true },
   });
   if (!order) notFound();

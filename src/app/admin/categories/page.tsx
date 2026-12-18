@@ -8,16 +8,17 @@ export const dynamic = "force-dynamic";
 export default async function AdminCategories({
   searchParams,
 }: {
-  searchParams: { edit?: string };
+  searchParams: Promise<{ edit?: string }>;
 }) {
   const lang = await getLang();
   const ar = lang === "ar";
+  const { edit } = await searchParams;
 
   const categories = await prisma.category.findMany({
     include: { _count: { select: { products: true } } },
     orderBy: { nameFr: "asc" },
   });
-  const editing = searchParams.edit ? categories.find((c) => c.id === searchParams.edit) : null;
+  const editing = edit ? categories.find((c) => c.id === edit) : null;
 
   const input = "w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-white";
 

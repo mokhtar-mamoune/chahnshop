@@ -20,11 +20,11 @@ const STATUS_ORDER = [
 export default async function SuiviPage({
   searchParams,
 }: {
-  searchParams: { numero?: string; telephone?: string };
+  searchParams: Promise<{ numero?: string; telephone?: string }>;
 }) {
   const lang = await getLang();
   const t = dict[lang];
-  const { numero, telephone } = searchParams;
+  const { numero, telephone } = await searchParams;
 
   let order = null;
   if (numero) {

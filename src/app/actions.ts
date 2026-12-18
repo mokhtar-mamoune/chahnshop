@@ -23,12 +23,12 @@ import path from "path";
 
 // ---------- Lang ----------
 export async function setLang(lang: "fr" | "ar") {
-  cookies().set("lang", lang, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  (await cookies()).set("lang", lang, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/", "layout");
 }
 
 export async function getLangCookie(): Promise<"fr" | "ar"> {
-  return (cookies().get("lang")?.value as "fr" | "ar") ?? "fr";
+  return ((await cookies()).get("lang")?.value as "fr" | "ar") ?? "fr";
 }
 
 // ---------- Panier ----------
@@ -124,7 +124,7 @@ export async function passwordAuth(mode: "login" | "register", login: string, pa
 }
 
 async function attachCart(userId: string) {
-  const token = cookies().get("chahnshop_cart")?.value;
+  const token = (await cookies()).get("chahnshop_cart")?.value;
   if (token) {
     await prisma.cart.updateMany({ where: { token }, data: { userId } });
   }
@@ -149,7 +149,7 @@ export async function loginWithOtp(phoneRaw: string, code: string) {
   await createSession(user.id);
 
   // rattacher le panier invité au compte
-  const token = cookies().get("chahnshop_cart")?.value;
+  const token = (await cookies()).get("chahnshop_cart")?.value;
   if (token) {
     await prisma.cart.updateMany({ where: { token }, data: { userId: user.id } });
   }

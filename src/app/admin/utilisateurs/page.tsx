@@ -10,18 +10,19 @@ export const dynamic = "force-dynamic";
 export default async function AdminUsers({
   searchParams,
 }: {
-  searchParams: { edit?: string };
+  searchParams: Promise<{ edit?: string }>;
 }) {
   const lang = await getLang();
   const ar = lang === "ar";
   const me = await getSessionUser();
   if (me?.role !== "ADMIN") redirect("/");
+  const { edit } = await searchParams;
 
   const users = await prisma.user.findMany({
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { orders: true } } },
   });
-  const editing = searchParams.edit ? users.find((u) => u.id === searchParams.edit) : null;
+  const editing = edit ? users.find((u) => u.id === edit) : null;
 
   const input = "w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-white";
   const labels = {

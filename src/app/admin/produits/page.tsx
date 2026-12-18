@@ -10,11 +10,12 @@ export const dynamic = "force-dynamic";
 export default async function AdminProducts({
   searchParams,
 }: {
-  searchParams: { edit?: string };
+  searchParams: Promise<{ edit?: string }>;
 }) {
   const lang = await getLang();
   const ar = lang === "ar";
   const rates = await getRates();
+  const { edit } = await searchParams;
 
   const [products, categories] = await Promise.all([
     prisma.product.findMany({
@@ -24,8 +25,8 @@ export default async function AdminProducts({
     prisma.category.findMany({ orderBy: { nameFr: "asc" } }),
   ]);
 
-  const editing = searchParams.edit
-    ? products.find((p) => p.id === searchParams.edit)
+  const editing = edit
+    ? products.find((p) => p.id === edit)
     : null;
 
   return (

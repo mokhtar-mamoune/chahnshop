@@ -18,20 +18,21 @@ const STATUS_COLORS: Record<string, string> = {
 export default async function AdminOrders({
   searchParams,
 }: {
-  searchParams: { statut?: string; q?: string };
+  searchParams: Promise<{ statut?: string; q?: string }>;
 }) {
   const lang = await getLang();
   const ar = lang === "ar";
+  const { statut, q } = await searchParams;
 
   const orders = await prisma.order.findMany({
     where: {
-      ...(searchParams.statut ? { status: searchParams.statut as never } : {}),
-      ...(searchParams.q
+      ...(statut ? { status: statut as never } : {}),
+      ...(q
         ? {
             OR: [
-              { orderNumber: { contains: searchParams.q, mode: "insensitive" } },
-              { customerName: { contains: searchParams.q, mode: "insensitive" } },
-              { phone: { contains: searchParams.q } },
+              { orderNumber: { contains: q, mode: "insensitive" } },
+              { customerName: { contains: q, mode: "insensitive" } },
+              { phone: { contains: q } },
             ],
           }
         : {}),
@@ -49,7 +50,7 @@ export default async function AdminOrders({
         <form className="flex gap-2" method="get">
           <input
             name="q"
-            defaultValue={searchParams.q ?? ""}
+            defaultValue={q ?? ""}
             placeholder={ar ? "بحث…" : "Rechercher…"}
             className="rounded-xl border border-slate-200 px-3 py-2 text-sm w-56"
           />
@@ -58,7 +59,7 @@ export default async function AdminOrders({
         <div className="flex flex-wrap gap-1">
           <Link
             href="/admin/commandes"
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${!searchParams.statut ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600"}`}
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${!statut ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600"}`}
           >
             {ar ? "الكل" : "Tous"}
           </Link>
@@ -66,7 +67,7 @@ export default async function AdminOrders({
             <Link
               key={s}
               href={`/admin/commandes?statut=${s}`}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${searchParams.statut === s ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600"}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${statut === s ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600"}`}
             >
               {s}
             </Link>

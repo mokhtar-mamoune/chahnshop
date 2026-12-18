@@ -11,12 +11,13 @@ export const dynamic = "force-dynamic";
 const STATUSES = ["PENDING_PAYMENT", "PAYMENT_REVIEW", "CONFIRMED", "SOURCING", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
 const PAY_STATUSES = ["PENDING", "ACOMPTE_SENT", "ACOMPTE_VALIDATED", "PAID", "REJECTED"] as const;
 
-export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
+export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const lang = await getLang();
   const ar = lang === "ar";
+  const { id } = await params;
 
   const order = await prisma.order.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       items: true,
       payments: { orderBy: { createdAt: "desc" } },

@@ -21,8 +21,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const lang: Lang = (cookies().get("lang")?.value as Lang) ?? "fr";
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang: Lang = ((await cookies()).get("lang")?.value as Lang) ?? "fr";
   const dir = lang === "ar" ? "rtl" : "ltr";
 
   return (
